@@ -1,0 +1,8 @@
+.env
+
+tmp/
+
+air.log
+build-errors.log
+
+note.txt

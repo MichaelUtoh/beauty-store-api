@@ -1,0 +1,370 @@
+definitions:
+  models.Address:
+    properties:
+      address_line1:
+        type: string
+      address_line2:
+        type: string
+      city:
+        type: string
+      country:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: string
+      is_default:
+        type: boolean
+      label:
+        type: string
+      phone_number:
+        type: string
+      postal_code:
+        type: string
+      state:
+        type: string
+    type: object
+  models.AuthResponse:
+    properties:
+      expires_at:
+        type: string
+      refresh_token:
+        type: string
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+    type: object
+  models.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  models.Product:
+    properties:
+      brand:
+        description: Product Details
+        type: string
+      category_id:
+        type: string
+      category_name:
+        type: string
+      compare_at_price:
+        type: number
+      concerns:
+        items:
+          type: string
+        type: array
+      created_at:
+        type: string
+      currency:
+        type: string
+      description:
+        type: string
+      how_to_use:
+        type: string
+      id:
+        type: string
+      images:
+        items:
+          type: string
+        type: array
+      ingredients:
+        items:
+          type: string
+        type: array
+      is_active:
+        type: boolean
+      is_featured:
+        description: Status
+        type: boolean
+      is_trending:
+        type: boolean
+      low_stock_alert:
+        type: integer
+      name:
+        type: string
+      price:
+        type: number
+      rating:
+        description: Metrics
+        type: number
+      review_count:
+        type: integer
+      sales_count:
+        type: integer
+      skin_types:
+        items:
+          $ref: '#/definitions/models.SkinType'
+        type: array
+      sku:
+        description: Inventory
+        type: string
+      stock:
+        type: integer
+      tags:
+        description: Categorization
+        items:
+          type: string
+        type: array
+      thumbnail:
+        type: string
+      updated_at:
+        type: string
+      variants:
+        description: Variants (for shades, sizes)
+        items:
+          $ref: '#/definitions/models.ProductVariant'
+        type: array
+      view_count:
+        type: integer
+    required:
+    - name
+    - price
+    type: object
+  models.ProductVariant:
+    properties:
+      id:
+        type: string
+      image:
+        type: string
+      name:
+        type: string
+      price:
+        type: number
+      sku:
+        type: string
+      stock:
+        type: integer
+      value:
+        type: string
+    type: object
+  models.RegisterRequest:
+    properties:
+      email:
+        type: string
+      first_name:
+        type: string
+      last_name:
+        type: string
+      password:
+        minLength: 6
+        type: string
+    required:
+    - email
+    - first_name
+    - last_name
+    - password
+    type: object
+  models.SkinType:
+    enum:
+    - oily
+    - dry
+    - combination
+    - normal
+    - sensitive
+    type: string
+    x-enum-varnames:
+    - SkinTypeOily
+    - SkinTypeDry
+    - SkinTypeCombination
+    - SkinTypeNormal
+    - SkinTypeSensitive
+  models.User:
+    properties:
+      addresses:
+        items:
+          $ref: '#/definitions/models.Address'
+        type: array
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      last_name:
+        type: string
+      phone_number:
+        type: string
+      shade_match:
+        type: string
+      skin_concerns:
+        items:
+          type: string
+        type: array
+      skin_type:
+        allOf:
+        - $ref: '#/definitions/models.SkinType'
+        description: Beauty Profile
+      updated_at:
+        type: string
+      wishlist:
+        description: Preferences
+        items:
+          type: string
+        type: array
+    required:
+    - email
+    type: object
+  utils.Response:
+    properties:
+      data: {}
+      error:
+        type: string
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+info:
+  contact: {}
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate user and return tokens
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.AuthResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: Login user
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Create a new user account
+      parameters:
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.AuthResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: Register a new user
+      tags:
+      - auth
+  /products:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of products with filters
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      - description: Category ID
+        in: query
+        name: category
+        type: string
+      - description: Search query
+        in: query
+        name: search
+        type: string
+      - description: Skin type filter
+        in: query
+        name: skin_type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.Product'
+                  type: array
+              type: object
+      summary: Get all products
+      tags:
+      - products
+  /products/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get detailed information about a specific product
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/utils.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Product'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/utils.Response'
+      summary: Get product by ID
+      tags:
+      - products
+swagger: "2.0"
