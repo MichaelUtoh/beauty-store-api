@@ -2,14 +2,13 @@ package handlers
 
 import (
 	"context"
-	"fmt"
-	"mime/multipart"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/michaelutoh/beauty-store-api/internal/helpers"
 	"github.com/michaelutoh/beauty-store-api/internal/models"
 	"github.com/michaelutoh/beauty-store-api/internal/services"
 	"github.com/michaelutoh/beauty-store-api/internal/utils"
@@ -226,7 +225,7 @@ func (h *ProductHandler) UploadProductImages(c *gin.Context) {
 	// Upload each file
 	for _, file := range files {
 		// Validate file
-		if err := validateImageFile(file); err != nil {
+		if err := helpers.ValidateImageFile(file); err != nil {
 			// Clean up already uploaded files
 			if len(uploadedURLs) > 0 {
 				s3Service.DeleteFiles(uploadedURLs)
@@ -412,42 +411,4 @@ func (h *ProductHandler) DeleteProductImage(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Image deleted successfully", gin.H{
 		"remaining_images": len(product.Images),
 	})
-}
-
-// Helper function to validate image files
-func validateImageFile(file *multipart.FileHeader) error {
-	// Check file size (max 5MB)
-	maxSize := int64(5 * 1024 * 1024)
-	if file.Size > maxSize {
-		return fmt.Errorf("file size exceeds 5MB limit")
-	}
-
-	// Check file type
-	allowedTypes := map[string]bool{
-		"image/jpeg": true,
-		"image/jpg":  true,
-		"image/png":  true,
-		"image/webp": true,
-	}
-
-	// Open file to check content type
-	src, err := file.Open()
-	if err != nil {
-		return fmt.Errorf("failed to open file")
-	}
-	defer src.Close()
-
-	// Read first 512 bytes to detect content type
-	buffer := make([]byte, 512)
-	_, err = src.Read(buffer)
-	if err != nil {
-		return fmt.Errorf("failed to read file")
-	}
-
-	contentType := http.DetectContentType(buffer)
-	if !allowedTypes[contentType] {
-		return fmt.Errorf("invalid file type. Only JPEG, JPG, PNG, and WebP are allowed")
-	}
-
-	return nil
 }

@@ -2,12 +2,17 @@ package handlers
 
 import (
 	"context"
+	"fmt"
+	"mime/multipart"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/michaelutoh/beauty-store-api/internal/helpers"
 	"github.com/michaelutoh/beauty-store-api/internal/models"
+	"github.com/michaelutoh/beauty-store-api/internal/services"
 	"github.com/michaelutoh/beauty-store-api/internal/utils"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -113,9 +118,9 @@ func (h *UserHandler) UpdateCurrentUser(c *gin.Context) {
 	if req.PhoneNumber != "" {
 		updateDoc["phone_number"] = req.PhoneNumber
 	}
-	if req.Avatar != "" {
-		updateDoc["avatar"] = req.Avatar
-	}
+	// if req.Avatar != "" {
+	// 	updateDoc["avatar"] = req.Avatar
+	// }
 	if req.SkinType != "" {
 		updateDoc["skin_type"] = req.SkinType
 	}
@@ -152,6 +157,171 @@ func (h *UserHandler) UpdateCurrentUser(c *gin.Context) {
 	}
 
 	utils.SuccessResponse(c, http.StatusOK, "Profile updated successfully", user)
+}
+
+// UpdateAvatar godoc
+// @Summary Update user avatar
+// @Description Upload a new avatar image for the user
+// @Tags users
+// @Accept multipart/form-data
+// @Produce json
+// @Param image formData file true "Avatar image"
+// @Security BearerAuth
+// @Success 200 {object} utils.Response{data=map[string]interface{}}
+// @Failure 400 {object} utils.Response
+// @Failure 401 {object} utils.Response
+// @Router /users/me/avatar [post]
+func (h *UserHandler) UpdateAvatar(c *gin.Context) {
+	// Get authenticated user ID from context
+	userIDInterface, exists := c.Get("user_id")
+	if !exists {
+		utils.ErrorResponse(c, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
+	userID, ok := userIDInterface.(string)
+	if !ok {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Invalid user ID type")
+		return
+	}
+
+	// Get the single file from form
+	file, err := c.FormFile("image")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Image is required")
+		return
+	}
+
+	// Validate the image file
+	if err := helpers.ValidateImageFile(file); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	// Get user from database to check if old avatar exists
+	collection := h.db.Collection("users")
+	var user models.User
+	err = collection.FindOne(
+		context.Background(),
+		bson.M{"_id": userID},
+	).Decode(&user)
+
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusNotFound, "User not found")
+		return
+	}
+
+	// Initialize S3 service
+	s3Service := services.NewS3Service()
+
+	// Upload new avatar to S3
+	fileURL, err := s3Service.UploadFile(file, "users/avatars")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Failed to upload image: "+err.Error())
+		return
+	}
+
+	// Delete old avatar from S3 if it exists
+	if user.Avatar != "" {
+		// Only delete if it's an S3 URL (not a default avatar or external URL)
+		if strings.Contains(user.Avatar, ".s3.") || strings.Contains(user.Avatar, ".amazonaws.com") {
+			_ = s3Service.DeleteFile(user.Avatar) // Ignore error, new avatar already uploaded
+		}
+	}
+
+	// Update user avatar in database
+	_, err = collection.UpdateOne(
+		context.Background(),
+		bson.M{"_id": userID},
+		bson.M{
+			"$set": bson.M{
+				"avatar":     fileURL,
+				"updated_at": time.Now(),
+			},
+		},
+	)
+
+	if err != nil {
+		// If database update fails, delete the newly uploaded file
+		_ = s3Service.DeleteFile(fileURL)
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Failed to update user avatar")
+		return
+	}
+
+	utils.SuccessResponse(c, http.StatusOK, "Avatar uploaded successfully", gin.H{
+		"user_id":    userID,
+		"avatar_url": fileURL,
+	})
+}
+
+// DeleteAvatar godoc
+// @Summary Delete user avatar
+// @Description Remove the current avatar and set to empty
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} utils.Response
+// @Failure 401 {object} utils.Response
+// @Failure 404 {object} utils.Response
+// @Router /users/me/avatar [delete]
+func (h *UserHandler) DeleteAvatar(c *gin.Context) {
+	// Get authenticated user ID from context
+	userIDInterface, exists := c.Get("user_id")
+	if !exists {
+		utils.ErrorResponse(c, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
+	userID, ok := userIDInterface.(string)
+	if !ok {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Invalid user ID type")
+		return
+	}
+
+	// Get user from database
+	collection := h.db.Collection("users")
+	var user models.User
+	err := collection.FindOne(
+		context.Background(),
+		bson.M{"_id": userID},
+	).Decode(&user)
+
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusNotFound, "User not found")
+		return
+	}
+
+	// Check if user has an avatar
+	if user.Avatar == "" {
+		utils.ErrorResponse(c, http.StatusBadRequest, "No avatar to delete")
+		return
+	}
+
+	// Delete from S3 if it's an S3 URL
+	if strings.Contains(user.Avatar, ".s3.") || strings.Contains(user.Avatar, ".amazonaws.com") {
+		s3Service := services.NewS3Service()
+		_ = s3Service.DeleteFile(user.Avatar) // Ignore error
+	}
+
+	// Update user to remove avatar
+	_, err = collection.UpdateOne(
+		context.Background(),
+		bson.M{"_id": userID},
+		bson.M{
+			"$set": bson.M{
+				"avatar":     "",
+				"updated_at": time.Now(),
+			},
+		},
+	)
+
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Failed to delete avatar")
+		return
+	}
+
+	utils.SuccessResponse(c, http.StatusOK, "Avatar deleted successfully", nil)
 }
 
 // UpdatePassword godoc

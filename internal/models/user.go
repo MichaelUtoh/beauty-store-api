@@ -73,10 +73,10 @@ type AuthResponse struct {
 }
 
 type UpdateUserRequest struct {
-	FirstName    string   `json:"first_name"`
-	LastName     string   `json:"last_name"`
-	PhoneNumber  string   `json:"phone_number"`
-	Avatar       string   `json:"avatar"`
+	FirstName   string `json:"first_name"`
+	LastName    string `json:"last_name"`
+	PhoneNumber string `json:"phone_number"`
+	// Avatar       string   `json:"avatar"`
 	SkinType     string   `json:"skin_type"`
 	SkinConcerns []string `json:"skin_concerns"`
 	ShadeMatch   string   `json:"shade_match"`
