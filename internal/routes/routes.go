@@ -85,6 +85,9 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 				users.POST("/me/addresses", userHandler.AddAddress)
 				users.PUT("/me/addresses/:address_id", userHandler.UpdateAddress)
 				users.DELETE("/me/addresses/:address_id", userHandler.DeleteAddress)
+
+				users.POST("/me/avatar", userHandler.UpdateAvatar)
+				users.DELETE("/me/avatar", userHandler.DeleteAvatar)
 			}
 
 			// Cart routes

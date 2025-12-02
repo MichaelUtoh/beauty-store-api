@@ -85,7 +85,7 @@ func (s *S3Service) UploadFile(file *multipart.FileHeader, folder string) (strin
 		Body:          bytes.NewReader(buffer),
 		ContentLength: aws.Int64(file.Size),
 		ContentType:   aws.String(contentType),
-		ACL:           aws.String("public-read"),
+		// ACL:           aws.String("public-read"),
 	})
 
 	if err != nil {

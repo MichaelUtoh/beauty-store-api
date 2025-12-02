@@ -2,8 +2,6 @@ package handlers
 
 import (
 	"context"
-	"fmt"
-	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
