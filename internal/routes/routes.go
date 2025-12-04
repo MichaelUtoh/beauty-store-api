@@ -3,17 +3,17 @@ package routes
 import (
 	"net/http"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/michaelutoh/beauty-store-api/internal/config"
 	"github.com/michaelutoh/beauty-store-api/internal/handlers"
 	"github.com/michaelutoh/beauty-store-api/internal/middleware"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
 func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 	router := gin.Default()
+	router.Use(cors.Default())
 
 	// Middleware
 	router.Use(middleware.Logger())
@@ -25,8 +25,12 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(database, cfg)
+	cartHandler := handlers.NewCartHandler(database)
+	categoryHandler := handlers.NewCategoryHandler(database)
 	productHandler := handlers.NewProductHandler(database)
+	searchHandler := handlers.NewSearchHandler(database)
 	userHandler := handlers.NewUserHandler(database)
+	wishlistHandler := handlers.NewWishlistHandler(database)
 
 	// Health check
 	router.GET("/health", func(c *gin.Context) {
@@ -36,9 +40,6 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 		})
 	})
 
-	// Swagger documentation
-	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-
 	// API v1 routes
 	v1 := router.Group("/api/v1")
 	{
@@ -47,6 +48,13 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 		{
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/login", authHandler.Login)
+		}
+
+		search := v1.Group("/search")
+		{
+			search.GET("", searchHandler.SearchProducts)
+			search.GET("/all", searchHandler.SearchAll)
+			search.GET("/suggestions", searchHandler.GetSearchSuggestions)
 		}
 
 		// Products (public)
@@ -73,7 +81,14 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 			{
 				products.POST("", productHandler.CreateProduct)
 				products.POST("/:id/images", productHandler.UploadProductImages)
-				products.POST("/:id/image", productHandler.DeleteProductImage)
+				products.PATCH("/:id/image", productHandler.DeleteProductImage)
+			}
+
+			categories := protected.Group("/categories")
+			{
+				categories.POST("", categoryHandler.CreateCategory)
+				categories.PUT("/:id", categoryHandler.UpdateCategory)
+				categories.DELETE("/:id", categoryHandler.DeleteCategory)
 			}
 
 			users := protected.Group("/users")
@@ -90,21 +105,26 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 				users.DELETE("/me/avatar", userHandler.DeleteAvatar)
 			}
 
+			wishlists := protected.Group("/wishlists")
+			{
+				wishlists.GET("", wishlistHandler.GetWishlist)
+				wishlists.GET("/check/:product_id", wishlistHandler.CheckWishlistStatus)
+				wishlists.POST("/items", wishlistHandler.AddToWishlist)
+				wishlists.POST("/toggle/:product_id", wishlistHandler.ToggleWishlist)
+				wishlists.POST("/move-to-cart/:product_id", wishlistHandler.MoveToCart)
+				wishlists.DELETE("/items/:product_id", wishlistHandler.RemoveFromWishlist)
+				wishlists.DELETE("/clear", wishlistHandler.ClearWishlist)
+			}
+
 			// Cart routes
 			cart := protected.Group("/cart")
 			{
-				cart.GET("", func(c *gin.Context) {
-					c.JSON(http.StatusOK, gin.H{"message": "Get cart"})
-				})
-				cart.POST("/items", func(c *gin.Context) {
-					c.JSON(http.StatusOK, gin.H{"message": "Add to cart"})
-				})
-				cart.PUT("/items/:id", func(c *gin.Context) {
-					c.JSON(http.StatusOK, gin.H{"message": "Update cart item"})
-				})
-				cart.DELETE("/items/:id", func(c *gin.Context) {
-					c.JSON(http.StatusOK, gin.H{"message": "Remove from cart"})
-				})
+				cart.GET("", cartHandler.GetCart)
+				cart.GET("/count", cartHandler.GetCartItemCount)
+				cart.POST("/items", cartHandler.AddToCart)
+				cart.PUT("/items/:product_id", cartHandler.UpdateCartItem)
+				cart.DELETE("/items/:product_id", cartHandler.RemoveFromCart)
+				cart.DELETE("/clear", cartHandler.ClearCart)
 			}
 
 			// Orders routes
@@ -133,12 +153,14 @@ func SetupRoutes(db *mongo.Client, cfg *config.Config) *gin.Engine {
 		// Categories
 		categories := v1.Group("/categories")
 		{
-			categories.GET("", func(c *gin.Context) {
-				c.JSON(http.StatusOK, gin.H{"message": "Get categories"})
-			})
-			categories.GET("/:id", func(c *gin.Context) {
-				c.JSON(http.StatusOK, gin.H{"message": "Get category"})
-			})
+			categories.GET("", categoryHandler.GetCategories)
+			categories.GET("/:id", categoryHandler.GetCategory)
+			// categories.GET("", func(c *gin.Context) {
+			// 	c.JSON(http.StatusOK, gin.H{"message": "Get categories"})
+			// })
+			// categories.GET("/:id", func(c *gin.Context) {
+			// 	c.JSON(http.StatusOK, gin.H{"message": "Get category"})
+			// })
 		}
 
 		// Reviews

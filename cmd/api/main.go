@@ -1,3 +1,9 @@
+// @title Beauty Store API
+// @version 1.0
+// @description API documentation for Beauty Store
+// @host localhost:8080
+// @BasePath /api/v1
+// @schemes http
 package main
 
 import (
@@ -30,6 +36,11 @@ func main() {
 		}
 	}()
 
+	mongoDatabase := db.Database(cfg.MongoDatabase)
+	if err := database.CreateIndexes(mongoDatabase); err != nil {
+		log.Printf("Warning: Failed to create indexes: %v", err)
+	}
+
 	// Setup routes
 	router := routes.SetupRoutes(db, cfg)
 
@@ -45,7 +56,6 @@ func main() {
 	// Start server in a goroutine
 	go func() {
 		log.Printf("🚀 Server starting on port %s", cfg.Port)
-		log.Printf("📚 Swagger docs available at http://localhost:%s/swagger/index.html", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("Failed to start server: %v", err)
 		}

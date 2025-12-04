@@ -77,24 +77,20 @@ func (h *ProductHandler) GetProducts(c *gin.Context) {
 
 func (h *ProductHandler) GetProduct(c *gin.Context) {
 	id := c.Param("id")
-	objID, err := primitive.ObjectIDFromHex(id)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "Invalid product ID")
-		return
-	}
 
 	collection := h.db.Collection("products")
 	var product models.Product
-	err = collection.FindOne(context.Background(), bson.M{"_id": objID}).Decode(&product)
+
+	err := collection.FindOne(context.Background(), bson.M{"_id": id}).Decode(&product)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusNotFound, "Product not found")
 		return
 	}
 
-	// Increment view count
+	// increment views
 	collection.UpdateOne(
 		context.Background(),
-		bson.M{"_id": objID},
+		bson.M{"_id": id},
 		bson.M{"$inc": bson.M{"view_count": 1}},
 	)
 
@@ -158,21 +154,6 @@ func (h *ProductHandler) CreateProduct(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusCreated, "Product created successfully", product)
 }
 
-// UploadProductImages godoc
-// @Summary Upload images for a product
-// @Description Upload one or multiple images for a product to AWS S3
-// @Tags products
-// @Accept multipart/form-data
-// @Produce json
-// @Param id path string true "Product ID"
-// @Param images formData file true "Product images (can select multiple)"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response{data=models.Product}
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Failure 403 {object} utils.Response
-// @Failure 404 {object} utils.Response
-// @Router /products/{id}/images [post]
 func (h *ProductHandler) UploadProductImages(c *gin.Context) {
 	// Check authentication and role
 	userRoleInterface, exists := c.Get("role")
@@ -299,20 +280,6 @@ func (h *ProductHandler) UploadProductImages(c *gin.Context) {
 	})
 }
 
-// DeleteProductImage godoc
-// @Summary Delete a product image
-// @Description Delete a specific image from a product
-// @Tags products
-// @Accept json
-// @Produce json
-// @Param id path string true "Product ID"
-// @Param image_url body string true "Image URL to delete"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Failure 403 {object} utils.Response
-// @Router /products/{id}/images [delete]
 func (h *ProductHandler) DeleteProductImage(c *gin.Context) {
 	// Check authentication and role
 	userRoleInterface, exists := c.Get("role")

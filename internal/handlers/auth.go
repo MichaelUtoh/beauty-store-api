@@ -23,16 +23,6 @@ func NewAuthHandler(db *mongo.Database, cfg *config.Config) *AuthHandler {
 	return &AuthHandler{db: db, cfg: cfg}
 }
 
-// Register godoc
-// @Summary Register a new user
-// @Description Create a new user account
-// @Tags auth
-// @Accept json
-// @Produce json
-// @Param request body models.RegisterRequest true "Registration details"
-// @Success 201 {object} utils.Response{data=models.AuthResponse}
-// @Failure 400 {object} utils.Response
-// @Router /auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req models.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -89,16 +79,6 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusCreated, "Registration successful", response)
 }
 
-// Login godoc
-// @Summary Login user
-// @Description Authenticate user and return tokens
-// @Tags auth
-// @Accept json
-// @Produce json
-// @Param request body models.LoginRequest true "Login credentials"
-// @Success 200 {object} utils.Response{data=models.AuthResponse}
-// @Failure 401 {object} utils.Response
-// @Router /auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req models.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

@@ -17,3 +17,11 @@ type Category struct {
 	CreatedAt   time.Time `json:"created_at" bson:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at" bson:"updated_at"`
 }
+
+type NewCategoryRequest struct {
+	Name        string  `json:"name" binding:"required"`
+	Description string  `json:"description"`
+	Icon        string  `json:"icon"`
+	ParentID    *string `json:"parent_id"`
+	Order       int     `json:"order"`
+}

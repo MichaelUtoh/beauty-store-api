@@ -24,17 +24,6 @@ func NewUserHandler(db *mongo.Database) *UserHandler {
 	return &UserHandler{db: db}
 }
 
-// GetCurrentUser godoc
-// @Summary Get current user profile
-// @Description Get the profile of the currently authenticated user
-// @Tags users
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Success 200 {object} utils.Response{data=models.User}
-// @Failure 401 {object} utils.Response
-// @Failure 404 {object} utils.Response
-// @Router /users/me [get]
 func (h *UserHandler) GetCurrentUser(c *gin.Context) {
 	// Get user ID from context (set by auth middleware)
 	userIDInterface, exists := c.Get("user_id")
@@ -71,18 +60,6 @@ func (h *UserHandler) GetCurrentUser(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "User profile retrieved successfully", user)
 }
 
-// UpdateCurrentUser godoc
-// @Summary Update current user profile
-// @Description Update the profile of the currently authenticated user
-// @Tags users
-// @Accept json
-// @Produce json
-// @Param request body models.UpdateUserRequest true "Update user details"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response{data=models.User}
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me [put]
 func (h *UserHandler) UpdateCurrentUser(c *gin.Context) {
 	userIDInterface, exists := c.Get("user_id")
 	if !exists {
@@ -157,18 +134,6 @@ func (h *UserHandler) UpdateCurrentUser(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Profile updated successfully", user)
 }
 
-// UpdateAvatar godoc
-// @Summary Update user avatar
-// @Description Upload a new avatar image for the user
-// @Tags users
-// @Accept multipart/form-data
-// @Produce json
-// @Param image formData file true "Avatar image"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response{data=map[string]interface{}}
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me/avatar [post]
 func (h *UserHandler) UpdateAvatar(c *gin.Context) {
 	// Get authenticated user ID from context
 	userIDInterface, exists := c.Get("user_id")
@@ -252,17 +217,6 @@ func (h *UserHandler) UpdateAvatar(c *gin.Context) {
 	})
 }
 
-// DeleteAvatar godoc
-// @Summary Delete user avatar
-// @Description Remove the current avatar and set to empty
-// @Tags users
-// @Accept json
-// @Produce json
-// @Security BearerAuth
-// @Success 200 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Failure 404 {object} utils.Response
-// @Router /users/me/avatar [delete]
 func (h *UserHandler) DeleteAvatar(c *gin.Context) {
 	// Get authenticated user ID from context
 	userIDInterface, exists := c.Get("user_id")
@@ -322,18 +276,6 @@ func (h *UserHandler) DeleteAvatar(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Avatar deleted successfully", nil)
 }
 
-// UpdatePassword godoc
-// @Summary Update user password
-// @Description Update the password of the currently authenticated user
-// @Tags users
-// @Accept json
-// @Produce json
-// @Param request body models.UpdatePasswordRequest true "Password update details"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me/password [put]
 func (h *UserHandler) UpdatePassword(c *gin.Context) {
 	userIDInterface, exists := c.Get("user_id")
 	if !exists {
@@ -399,18 +341,6 @@ func (h *UserHandler) UpdatePassword(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Password updated successfully", nil)
 }
 
-// AddAddress godoc
-// @Summary Add a new address
-// @Description Add a new address to the current user's profile
-// @Tags users
-// @Accept json
-// @Produce json
-// @Param request body models.Address true "Address details"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response{data=models.User}
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me/addresses [post]
 func (h *UserHandler) AddAddress(c *gin.Context) {
 	userIDInterface, exists := c.Get("user_id")
 	if !exists {
@@ -481,19 +411,6 @@ func (h *UserHandler) AddAddress(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Address added successfully", user)
 }
 
-// UpdateAddress godoc
-// @Summary Update an address
-// @Description Update an existing address for the current user
-// @Tags users
-// @Accept json
-// @Produce json
-// @Param address_id path string true "Address ID"
-// @Param request body models.Address true "Updated address details"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response{data=models.User}
-// @Failure 400 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me/addresses/{address_id} [put]
 func (h *UserHandler) UpdateAddress(c *gin.Context) {
 	userIDInterface, exists := c.Get("user_id")
 	if !exists {
@@ -572,17 +489,6 @@ func (h *UserHandler) UpdateAddress(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Address updated successfully", user)
 }
 
-// DeleteAddress godoc
-// @Summary Delete an address
-// @Description Delete an address from the current user's profile
-// @Tags users
-// @Accept json
-// @Produce json
-// @Param address_id path string true "Address ID"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me/addresses/{address_id} [delete]
 func (h *UserHandler) DeleteAddress(c *gin.Context) {
 	userIDInterface, exists := c.Get("user_id")
 	if !exists {
@@ -618,17 +524,6 @@ func (h *UserHandler) DeleteAddress(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Address deleted successfully", nil)
 }
 
-// ToggleWishlist godoc
-// @Summary Toggle product in wishlist
-// @Description Add or remove a product from the user's wishlist
-// @Tags users
-// @Accept json
-// @Produce json
-// @Param product_id path string true "Product ID"
-// @Security BearerAuth
-// @Success 200 {object} utils.Response
-// @Failure 401 {object} utils.Response
-// @Router /users/me/wishlist/{product_id} [post]
 func (h *UserHandler) ToggleWishlist(c *gin.Context) {
 	userIDInterface, exists := c.Get("user_id")
 	if !exists {
